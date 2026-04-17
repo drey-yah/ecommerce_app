@@ -1,0 +1,35 @@
+const express = require('express');
+const router = express.Router();
+const authController = require('../controllers/authController');
+const {body, validationResult} = require('express-validator');
+const rateLimit = require('express-rate-limit');
+
+const aunthLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, //15 minutes
+    max: 10, //Limit each IP to 10 requests per windowMs
+    message: {error: 'Too many authentication attempts, please try again later.'}}
+);
+
+const validate = (req, res, next) => {
+    const errors = validationResult(req);
+    if(!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array()[0].msg});
+    }
+    next();
+};
+
+router.post('/register', aunthLimiter, [
+    body('username').trim().notEmpty().withMessage('Username is required').isLength({ min: 3 
+    }).withMessage('Username must be at least 3 characters long'),
+    body('email').isEmail().withMessage('Valid email is required'),
+    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long')
+], validate, authController.register);
+
+router.post('/login', aunthLimiter, [
+    body('email').isEmail().withMessage('Valid email is required'),
+    body('password').notEmpty().withMessage('Password is required')
+], validate, authController.login);
+
+router.post('/logout', authController.logout);
+
+module.exports = router;

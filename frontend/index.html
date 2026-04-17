@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Shop Catalog</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="brand">E-Shop</a>
+      <ul id="nav-links">
+        <li><a href="index.html" class="active">Shop</a></li>
+        <li><a href="cart.html">Cart (<span id="cart-count">0</span>)</a></li>
+        <li id="auth-link"><a href="login.html">Login</a></li>
+        <li id="admin-link" style="display: none;"><a href="admin.html">Admin</a></li>
+      </ul>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-content">
+        <h1>Discover Your Next Favorite Product</h1>
+        <p>
+          Browse quality items, add them to your cart, and enjoy a simple
+          e-commerce shopping experience.
+        </p>
+        <a href="#products-section" class="hero-btn">Shop Now</a>
+      </div>
+    </section>
+  </header>
+
+  <main class="container">
+    <section class="shop-toolbar">
+      <div>
+        <h2 id="products-section">Our Products</h2>
+        <p class="section-subtitle">Find the best products available in our store.</p>
+      </div>
+
+      <div class="shop-actions">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search products..."
+          aria-label="Search products"
+        />
+      </div>
+    </section>
+
+    <section class="info-banner">
+      <div class="info-card">
+        <h3>Fast Shopping</h3>
+        <p>Quickly browse and add products to your cart.</p>
+      </div>
+      <div class="info-card">
+        <h3>Simple Checkout</h3>
+        <p>Place your orders in just a few clicks.</p>
+      </div>
+      <div class="info-card">
+        <h3>Admin Managed</h3>
+        <p>Products and orders are handled through the admin dashboard.</p>
+      </div>
+    </section>
+
+    <section>
+      <div id="product-grid" class="grid-container">
+        <!-- Products will be injected here via JavaScript -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2025 E-Shop. All rights reserved.</p>
+  </footer>
+
+  <script src="js/api/api.js"></script>
+  <script src="js/pages/shop.js"></script>
+
+  <script>
+    const savedUser = JSON.parse(localStorage.getItem("user"));
+    const authLink = document.getElementById("auth-link");
+    const adminLink = document.getElementById("admin-link");
+
+    if (savedUser) {
+      authLink.innerHTML = `<a href="#" id="logout-btn">Logout</a>`;
+
+      if (savedUser.role === "admin") {
+        adminLink.style.display = "list-item";
+      }
+
+      document.getElementById("logout-btn").addEventListener("click", async (e) => {
+        e.preventDefault();
+
+        try {
+          await api.request("/auth/logout", "POST");
+        } catch (err) {
+          console.log("Logout warning:", err.message);
+        }
+
+        localStorage.removeItem("user");
+        localStorage.removeItem("cart");
+        window.location.href = "login.html";
+      });
+    }
+
+    const searchInput = document.getElementById("search-input");
+    const productGrid = document.getElementById("product-grid");
+
+    searchInput.addEventListener("input", () => {
+      const searchValue = searchInput.value.toLowerCase();
+      const cards = productGrid.querySelectorAll(".product-card");
+
+      cards.forEach((card) => {
+        const title = card.querySelector("h3")?.textContent.toLowerCase() || "";
+        const description = card.querySelector(".description")?.textContent.toLowerCase() || "";
+
+        if (title.includes(searchValue) || description.includes(searchValue)) {
+          card.style.display = "block";
+        } else {
+          card.style.display = "none";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

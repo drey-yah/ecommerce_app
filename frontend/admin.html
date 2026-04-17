@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - E-Shop</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="brand">E-Shop</a>
+      <ul id="nav-links">
+        <li><a href="index.html">Shop</a></li>
+        <li><a href="cart.html">Cart</a></li>
+        <li><a href="login.html">Login</a></li>
+        <li><a href="admin.html">Admin</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Admin Dashboard</h1>
+
+    <section>
+      <h2>Add Product</h2>
+      <form id="product-form">
+        <input type="text" id="name" placeholder="Product Name" required /><br /><br />
+        <input type="number" id="price" placeholder="Price" required /><br /><br />
+        <textarea id="description" placeholder="Description"></textarea><br /><br />
+        <input type="number" id="stock_quantity" placeholder="Stock Quantity" required /><br /><br />
+        <input type="file" id="image" accept="image/*" /><br /><br />
+        <button type="submit">Add Product</button>
+      </form>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>Orders</h2>
+      <div id="orders-list"></div>
+    </section>
+
+    <hr />
+
+    <section>
+      <h2>Users</h2>
+      <div id="users-list"></div>
+    </section>
+  </main>
+
+  <script src="js/api/api.js"></script>
+  <script>
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (!user || user.role !== "admin") {
+      alert("Access Denied");
+      window.location.href = "index.html";
+    }
+
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData();
+      formData.append("name", document.getElementById("name").value);
+      formData.append("price", document.getElementById("price").value);
+      formData.append("description", document.getElementById("description").value);
+      formData.append("stock_quantity", document.getElementById("stock_quantity").value);
+      formData.append("image", document.getElementById("image").files[0]);
+
+      try {
+        await fetch("http://localhost:5000/api/products", {
+          method: "POST",
+          body: formData,
+          credentials: "include"
+        });
+
+        alert("Product added successfully");
+        loadOrders();
+        loadUsers();
+      } catch (err) {
+        alert("Failed to add product");
+      }
+    });
+
+    async function loadOrders() {
+      try {
+        const orders = await api.request("/orders", "GET");
+        const container = document.getElementById("orders-list");
+        container.innerHTML = "";
+
+        orders.forEach(order => {
+          const div = document.createElement("div");
+          div.className = "product-card";
+          div.innerHTML = `
+            <p><strong>Order ID:</strong> ${order.id}</p>
+            <p><strong>User ID:</strong> ${order.user_id}</p>
+            <p><strong>Total:</strong> ₱${order.total_amount}</p>
+            <p><strong>Status:</strong> ${order.status}</p>
+            <select onchange="updateStatus(${order.id}, this.value)">
+              <option value="Pending" ${order.status === "Pending" ? "selected" : ""}>Pending</option>
+              <option value="Shipped" ${order.status === "Shipped" ? "selected" : ""}>Shipped</option>
+              <option value="Completed" ${order.status === "Completed" ? "selected" : ""}>Completed</option>
+              <option value="Cancelled" ${order.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+            </select>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        document.getElementById("orders-list").innerHTML = "<p>Failed to load orders.</p>";
+      }
+    }
+
+    async function updateStatus(orderId, newStatus) {
+      try {
+        await api.request(`/orders/${orderId}/status`, "PUT", {
+          status: newStatus
+        });
+        alert("Status Updated");
+      } catch (err) {
+        alert("Failed to update status");
+      }
+    }
+
+    async function loadUsers() {
+      try {
+        const users = await api.request("/users", "GET");
+        const container = document.getElementById("users-list");
+        container.innerHTML = "";
+
+        users.forEach(u => {
+          const div = document.createElement("div");
+          div.className = "product-card";
+          div.innerHTML = `
+            <p><strong>ID:</strong> ${u.id}</p>
+            <p><strong>Username:</strong> ${u.username}</p>
+            <p><strong>Email:</strong> ${u.email}</p>
+            <p><strong>Role:</strong> ${u.role}</p>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        document.getElementById("users-list").innerHTML = "<p>Failed to load users.</p>";
+      }
+    }
+
+    loadOrders();
+    loadUsers();
+  </script>
+</body>
+</html>
